@@ -1,0 +1,189 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* PaingThu Links Design System
+   Brand Colors:
+   - Primary: Deep Teal #0d9488 (HSL: 175 84% 32%)
+   - Primary Dark: #0f766e (HSL: 175 77% 26%)
+   - Primary Light: #14b8a6 (HSL: 175 77% 40%)
+   - Accent: Warm Amber #f59e0b (HSL: 38 92% 50%)
+   - Dark Background: #0f172a (HSL: 222 47% 11%)
+*/
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    /* Primary: Deep Teal */
+    --primary: 175 84% 32%;
+    --primary-foreground: 0 0% 100%;
+    --primary-dark: 175 77% 26%;
+    --primary-light: 175 77% 40%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222 47% 11%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215 16% 47%;
+
+    /* Accent: Warm Amber */
+    --accent: 38 92% 50%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 175 84% 32%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5% 26%;
+    --sidebar-primary: 175 84% 32%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 175 84% 97%;
+    --sidebar-accent-foreground: 175 84% 32%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 175 84% 32%;
+
+    /* Custom tokens for the app */
+    --gradient-primary: linear-gradient(135deg, hsl(175 84% 32%), hsl(175 77% 26%));
+    --gradient-subtle: linear-gradient(135deg, hsl(175 84% 97%), hsl(175 77% 95%));
+    --gradient-accent: linear-gradient(135deg, hsl(38 92% 50%), hsl(28 92% 45%));
+  }
+
+  .dark {
+    --background: 222 47% 11%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 11%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 11%;
+    --popover-foreground: 210 40% 98%;
+
+    /* Primary: Deep Teal */
+    --primary: 175 77% 40%;
+    --primary-foreground: 0 0% 100%;
+    --primary-dark: 175 84% 32%;
+    --primary-light: 175 60% 50%;
+
+    --secondary: 217 33% 18%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 33% 18%;
+    --muted-foreground: 215 20% 65%;
+
+    /* Accent: Warm Amber */
+    --accent: 38 92% 50%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 217 33% 18%;
+    --input: 217 33% 18%;
+    --ring: 175 77% 40%;
+
+    --sidebar-background: 222 47% 8%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 175 77% 40%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 175 50% 15%;
+    --sidebar-accent-foreground: 175 77% 70%;
+    --sidebar-border: 217 33% 18%;
+    --sidebar-ring: 175 77% 40%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(175 77% 40%), hsl(175 84% 32%));
+    --gradient-subtle: linear-gradient(135deg, hsl(217 33% 18%), hsl(222 47% 15%));
+    --gradient-accent: linear-gradient(135deg, hsl(38 92% 50%), hsl(28 92% 45%));
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .gradient-primary {
+    background: var(--gradient-primary);
+    transition: filter 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .gradient-primary:hover:not(:disabled) {
+    filter: brightness(1.1);
+    box-shadow: 0 4px 16px hsl(175 84% 32% / 0.3);
+  }
+  
+  .gradient-subtle {
+    background: var(--gradient-subtle);
+  }
+
+  .gradient-accent {
+    background: var(--gradient-accent);
+    transition: filter 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .gradient-accent:hover:not(:disabled) {
+    filter: brightness(1.1);
+    box-shadow: 0 4px 16px hsl(38 92% 50% / 0.3);
+  }
+
+  /* Responsive container padding */
+  .container-responsive {
+    @apply w-full px-3 py-3 sm:px-5 sm:py-4 lg:px-8 lg:py-5 xl:px-10 xl:py-6;
+  }
+
+  /* Full-width page layout */
+  .page-layout {
+    @apply min-h-screen flex flex-col bg-background;
+  }
+
+  /* Main content area that expands */
+  .main-content {
+    @apply flex-1 w-full;
+  }
+
+  /* Responsive header padding */
+  .header-responsive {
+    @apply w-full px-3 py-2 sm:px-5 sm:py-3 lg:px-8 lg:py-4 xl:px-10;
+  }
+
+  /* Dashboard grid - 2 columns on desktop */
+  .dashboard-grid {
+    @apply grid gap-4 sm:gap-6 lg:grid-cols-[minmax(300px,400px)_1fr] xl:grid-cols-[minmax(350px,450px)_1fr];
+  }
+
+  /* Scrollable table container */
+  .table-container {
+    @apply overflow-x-auto -mx-4 px-4 sm:-mx-6 sm:px-6;
+  }
+}

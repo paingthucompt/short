@@ -1,0 +1,186 @@
+# PaingThu Links - Continuous Deployment
+# Deploys to VPS on push to main (after CI passes)
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches: [main]
+
+  # Manual trigger
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    
+    environment:
+      name: ${{ github.event.inputs.environment || 'production' }}
+      url: ${{ vars.PUBLIC_BASE_URL }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Add VPS to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Create deployment package
+        run: |
+          # Create a deployment tarball
+          tar -czf deploy.tar.gz \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='dist' \
+            --exclude='.env' \
+            --exclude='.env.local' \
+            .
+
+      - name: Copy files to VPS
+        run: |
+          scp deploy.tar.gz ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/
+
+      - name: Deploy on VPS
+        run: |
+          ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'ENDSSH'
+            set -e
+            
+            # Configuration
+            DEPLOY_DIR="${{ vars.DEPLOY_PATH || '/opt/paingthu-links' }}"
+            BACKUP_DIR="$DEPLOY_DIR.backup.$(date +%Y%m%d_%H%M%S)"
+            
+            echo "📦 Starting deployment..."
+            
+            # Backup current deployment
+            if [ -d "$DEPLOY_DIR" ]; then
+              echo "📁 Backing up current deployment..."
+              sudo cp -r "$DEPLOY_DIR" "$BACKUP_DIR"
+            fi
+            
+            # Create deploy directory if not exists
+            sudo mkdir -p "$DEPLOY_DIR"
+            
+            # Extract new code
+            echo "📥 Extracting new code..."
+            sudo tar -xzf /tmp/deploy.tar.gz -C "$DEPLOY_DIR"
+            rm /tmp/deploy.tar.gz
+            
+            # Navigate to deploy directory
+            cd "$DEPLOY_DIR"
+            
+            # Preserve .env file from backup if it exists
+            if [ -f "$BACKUP_DIR/.env" ]; then
+              echo "🔐 Preserving environment file..."
+              sudo cp "$BACKUP_DIR/.env" "$DEPLOY_DIR/.env"
+            fi
+            
+            # Build and deploy with Docker Compose
+            echo "🐳 Building and starting containers..."
+            sudo docker compose pull 2>/dev/null || true
+            sudo docker compose up -d --build
+            
+            # Run migrations
+            echo "🗃️ Running database migrations..."
+            sudo docker compose exec -T backend node dist/db/migrate.js || true
+            
+            # Health check
+            echo "🏥 Running health checks..."
+            sleep 10
+            
+            if curl -sf http://localhost:4000/health > /dev/null; then
+              echo "✅ Backend is healthy"
+            else
+              echo "❌ Backend health check failed"
+              exit 1
+            fi
+            
+            if curl -sf http://localhost/health > /dev/null; then
+              echo "✅ Nginx is healthy"
+            else
+              echo "⚠️ Nginx health check failed (may need SSL setup)"
+            fi
+            
+            # Cleanup old backups (keep last 5)
+            echo "🧹 Cleaning up old backups..."
+            ls -dt "$DEPLOY_DIR".backup.* 2>/dev/null | tail -n +6 | xargs -r sudo rm -rf
+            
+            echo "🎉 Deployment complete!"
+          ENDSSH
+
+      - name: Notify on success
+        if: success()
+        run: |
+          echo "✅ Deployment successful to ${{ vars.PUBLIC_BASE_URL }}"
+
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "❌ Deployment failed!"
+
+  rollback:
+    name: Rollback (Manual)
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && failure() }}
+    needs: deploy
+    
+    steps:
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Add VPS to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Rollback on VPS
+        run: |
+          ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'ENDSSH'
+            set -e
+            
+            DEPLOY_DIR="${{ vars.DEPLOY_PATH || '/opt/paingthu-links' }}"
+            LATEST_BACKUP=$(ls -dt "$DEPLOY_DIR".backup.* 2>/dev/null | head -1)
+            
+            if [ -z "$LATEST_BACKUP" ]; then
+              echo "❌ No backup found for rollback"
+              exit 1
+            fi
+            
+            echo "🔄 Rolling back to $LATEST_BACKUP..."
+            
+            # Stop current containers
+            cd "$DEPLOY_DIR"
+            sudo docker compose down
+            
+            # Restore backup
+            sudo rm -rf "$DEPLOY_DIR"
+            sudo mv "$LATEST_BACKUP" "$DEPLOY_DIR"
+            
+            # Restart services
+            cd "$DEPLOY_DIR"
+            sudo docker compose up -d
+            
+            echo "✅ Rollback complete"
+          ENDSSH

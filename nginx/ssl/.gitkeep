@@ -1,0 +1,11 @@
+# Placeholder for SSL certificates
+# In production, place your SSL certificates here:
+# - fullchain.pem
+# - privkey.pem
+
+# For Let's Encrypt, you can use certbot:
+# certbot certonly --standalone -d yourdomain.com
+
+# Then copy the certificates:
+# cp /etc/letsencrypt/live/yourdomain.com/fullchain.pem ./ssl/
+# cp /etc/letsencrypt/live/yourdomain.com/privkey.pem ./ssl/

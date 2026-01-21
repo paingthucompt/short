@@ -1,0 +1,7 @@
+project_id = "gwovfdkxzjdkfwxktoma"
+
+[functions.r]
+verify_jwt = false
+
+[functions.public-create-link]
+verify_jwt = false
