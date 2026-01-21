@@ -265,7 +265,40 @@ Simply click "Publish" in Lovable editor. Backend and frontend are deployed auto
 docker-compose up -d --build
 ```
 
-### Option 3: Manual VPS
+### Option 3: Manual VPS (Cloudflare + SSL)
+Use this when deploying to a subdomain (e.g., `short.paingthugroup.com`) with Cloudflare.
+
+1) **Cloudflare DNS**
+  - Add an **A** record: `short` → VPS public IP (set Proxy to **DNS only** initially)
+
+2) **Cloudflare SSL/TLS**
+  - Set mode to **Full (strict)**
+  - Create an **Origin Certificate** for `short.paingthugroup.com`
+  - Upload certs to VPS:
+    - `/etc/letsencrypt/live/short.paingthugroup.com/fullchain.pem`
+    - `/etc/letsencrypt/live/short.paingthugroup.com/privkey.pem`
+    - `/etc/letsencrypt/live/short.paingthugroup.com/chain.pem`
+
+3) **Server environment**
+  - Create `.env` on the VPS (do **not** commit it)
+  - Required values:
+    - `FRONTEND_URL=https://short.paingthugroup.com`
+    - `PUBLIC_URL=https://short.paingthugroup.com`
+    - `DOMAIN_NAME=short.paingthugroup.com`
+    - `POSTGRES_PASSWORD`, `JWT_SECRET`, `IP_HASH_SALT`
+
+4) **Deploy**
+```bash
+docker compose -f docker-compose.ssl.yml up -d --build
+```
+
+5) **Health checks**
+```bash
+curl -sf http://localhost/health
+curl -sf http://localhost:4000/health
+```
+
+### Option 4: Manual VPS (Docs)
 See [docs/VPS_DEPLOY.md](docs/VPS_DEPLOY.md) for detailed instructions.
 
 ---
